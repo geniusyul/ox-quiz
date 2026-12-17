@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>수업 마무리 OX 퀴즈</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --o: #2563eb;
+      --x: #e11d48;
+      --good: #16a34a;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    h1 { font-size: 1.5rem; margin: 0 0 8px; }
+    .sub { color: var(--muted); margin: 0 0 24px; line-height: 1.5; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    .bar { height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin-bottom: 22px; }
+    .bar > div { height: 100%; width: 0; background: var(--o); transition: width 0.3s; }
+    .question { font-size: 1.3rem; font-weight: 700; line-height: 1.5; margin: 0 0 26px; word-break: keep-all; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .choice {
+      border: none;
+      border-radius: 18px;
+      padding: 22px 0;
+      font-size: 3rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .choice:active { transform: scale(0.96); }
+    .choice:disabled { cursor: default; opacity: 0.35; }
+    .choice.picked { opacity: 1; outline: 4px solid #111827; outline-offset: 3px; }
+    .choice.o { background: var(--o); }
+    .choice.x { background: var(--x); }
+    .feedback {
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 14px;
+      text-align: left;
+      line-height: 1.6;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.good { background: #dcfce7; color: #14532d; }
+    .feedback.bad { background: #fee2e2; color: #7f1d1d; }
+    .feedback strong { display: block; font-size: 1.15rem; margin-bottom: 4px; }
+    .btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: #111827;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hidden { display: none !important; }
+    .score { font-size: 3.5rem; font-weight: 800; color: var(--o); margin: 10px 0; }
+    .msg { font-size: 1.1rem; margin: 0 0 8px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <!-- 시작 화면 -->
+    <section id="start">
+      <h1>📝 수업 마무리 OX 퀴즈</h1>
+      <p class="sub">오늘 배운 내용을 떠올리며<br />O 또는 X를 골라 보세요!</p>
+      <button class="btn" id="startBtn">시작하기</button>
+    </section>
+
+    <!-- 문제 화면 -->
+    <section id="quiz" class="hidden">
+      <div class="top">
+        <span id="progressText">1 / 3</span>
+        <span id="scoreText">점수 0</span>
+      </div>
+      <div class="bar"><div id="progressBar"></div></div>
+      <p class="question" id="question"></p>
+      <div class="choices">
+        <button class="choice o" data-answer="O" aria-label="O (맞다)">O</button>
+        <button class="choice x" data-answer="X" aria-label="X (틀리다)">X</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn hidden" id="nextBtn">다음 문제</button>
+    </section>
+
+    <!-- 결과 화면 -->
+    <section id="result" class="hidden">
+      <h1>🎉 퀴즈 끝!</h1>
+      <div class="score" id="finalScore"></div>
+      <p class="msg" id="finalMsg"></p>
+      <button class="btn" id="restartBtn">다시 시작하기</button>
+    </section>
+  </main>
+
+  <script>
+    // ✏️ 문제는 여기에서 바꾸면 됩니다.
+    // answer 에는 "O" 또는 "X", explain 에는 해설을 적어 주세요.
+    const QUESTIONS = [
+      {
+        text: "식물은 광합성을 통해 빛 에너지를 이용해 양분을 만든다.",
+        answer: "O",
+        explain: "식물은 엽록체에서 빛 에너지, 물, 이산화탄소를 이용해 포도당을 만들어요."
+      },
+      {
+        text: "거미는 다리가 6개인 곤충이다.",
+        answer: "X",
+        explain: "거미는 다리가 8개이고 몸이 두 부분으로 나뉘는 '거미류'예요. 곤충은 다리가 6개예요."
+      },
+      {
+        text: "1기압에서 물은 100°C에서 끓는다.",
+        answer: "O",
+        explain: "1기압에서 물의 끓는점은 100°C예요. 높은 산처럼 기압이 낮으면 더 낮은 온도에서 끓어요."
+      }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const choiceButtons = document.querySelectorAll(".choice");
+    let current = 0;
+    let score = 0;
+
+    function show(sectionId) {
+      ["start", "quiz", "result"].forEach((id) => $(id).classList.toggle("hidden", id !== sectionId));
+    }
+
+    function startQuiz() {
+      current = 0;
+      score = 0;
+      show("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[current];
+      $("question").textContent = `Q${current + 1}. ${q.text}`;
+      $("progressText").textContent = `${current + 1} / ${QUESTIONS.length}`;
+      $("scoreText").textContent = `점수 ${score}`;
+      $("progressBar").style.width = `${(current / QUESTIONS.length) * 100}%`;
+      $("feedback").className = "feedback";
+      $("nextBtn").classList.add("hidden");
+      choiceButtons.forEach((b) => { b.disabled = false; b.classList.remove("picked"); });
+    }
+
+    function choose(button) {
+      const q = QUESTIONS[current];
+      const picked = button.dataset.answer;
+      const correct = picked === q.answer;
+      if (correct) score++;
+
+      choiceButtons.forEach((b) => (b.disabled = true));
+      button.classList.add("picked");
+
+      const fb = $("feedback");
+      fb.className = "feedback show " + (correct ? "good" : "bad");
+      fb.innerHTML = "";
+      const title = document.createElement("strong");
+      title.textContent = correct ? "⭕ 정답이에요!" : `❌ 아쉬워요! 정답은 ${q.answer} 입니다.`;
+      fb.append(title, document.createTextNode(q.explain));
+
+      $("scoreText").textContent = `점수 ${score}`;
+      $("progressBar").style.width = `${((current + 1) / QUESTIONS.length) * 100}%`;
+      const next = $("nextBtn");
+      next.textContent = current === QUESTIONS.length - 1 ? "결과 보기" : "다음 문제";
+      next.classList.remove("hidden");
+    }
+
+    function nextQuestion() {
+      current++;
+      if (current < QUESTIONS.length) {
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      show("result");
+      const total = QUESTIONS.length;
+      $("finalScore").textContent = `${score} / ${total}`;
+      $("finalMsg").textContent =
+        score === total ? "완벽해요! 오늘 내용을 모두 이해했어요 👏" :
+        score >= total / 2 ? "잘했어요! 틀린 문제만 다시 살펴봐요 🙂" :
+        "괜찮아요! 오늘 내용을 한 번 더 복습해 봐요 💪";
+    }
+
+    $("startBtn").addEventListener("click", startQuiz);
+    $("nextBtn").addEventListener("click", nextQuestion);
+    $("restartBtn").addEventListener("click", startQuiz);
+    choiceButtons.forEach((b) => b.addEventListener("click", () => choose(b)));
+  </script>
+</body>
+</html>
